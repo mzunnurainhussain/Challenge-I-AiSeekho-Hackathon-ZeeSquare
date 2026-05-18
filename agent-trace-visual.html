@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>InsightFlow — Agent Trace & Workplan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--bg2:#111118;--bg3:#1a1a24;--bg4:#22222e;
+  --border:#2a2a3a;--border2:#3a3a50;
+  --text:#e8e8f0;--text2:#9090a8;--text3:#5a5a70;
+  --accent:#6c63ff;--accent2:#9f97ff;
+  --green:#22c55e;--amber:#f59e0b;--red:#ef4444;--teal:#14b8a6;
+  --font-display:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);padding:3rem 2rem;max-width:900px;margin:0 auto}
+h1{font-family:var(--font-display);font-size:2rem;font-weight:800;letter-spacing:-0.04em;margin-bottom:0.25rem}
+.subtitle{color:var(--text3);font-family:var(--font-mono);font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:3rem}
+h2{font-family:var(--font-display);font-size:1.1rem;font-weight:700;margin:2.5rem 0 1rem;color:var(--accent2);letter-spacing:-0.02em}
+h3{font-family:var(--font-display);font-size:0.95rem;font-weight:600;margin:1.5rem 0 0.75rem;color:var(--text)}
+p{font-size:0.9rem;color:var(--text2);line-height:1.7;margin-bottom:0.75rem}
+
+/* Table */
+table{width:100%;border-collapse:collapse;margin:1rem 0}
+th{font-family:var(--font-mono);font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border2)}
+td{padding:10px 12px;font-size:0.85rem;color:var(--text2);border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--text);font-family:var(--font-mono);font-size:0.8rem}
+
+/* Timeline */
+.timeline{display:flex;flex-direction:column;gap:0;margin:1rem 0}
+.tl-item{display:flex;gap:0;position:relative}
+.tl-left{display:flex;flex-direction:column;align-items:center;min-width:120px;padding-top:12px}
+.tl-time{font-family:var(--font-mono);font-size:0.7rem;color:var(--text3);margin-bottom:6px}
+.tl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.tl-line{width:1px;flex:1;background:var(--border);margin-top:4px;min-height:30px}
+.tl-right{padding:10px 0 24px 1rem;flex:1}
+.tl-agent{font-family:var(--font-display);font-size:0.9rem;font-weight:600;color:var(--text);margin-bottom:4px}
+.tl-detail{font-size:0.82rem;color:var(--text2);line-height:1.55}
+.tl-badge{display:inline-block;font-size:0.65rem;font-family:var(--font-mono);padding:2px 8px;border-radius:4px;margin-top:6px}
+.badge-agent{background:rgba(108,99,255,0.15);color:var(--accent2);border:1px solid rgba(108,99,255,0.2)}
+.badge-tool{background:rgba(20,184,166,0.15);color:var(--teal);border:1px solid rgba(20,184,166,0.2)}
+.badge-decision{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.2)}
+.badge-critical{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.2)}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1rem 0}
+.card.accent{border-color:var(--accent);background:rgba(108,99,255,0.05)}
+
+/* Code block */
+pre{background:#0d0d0d;border:1px solid var(--border);border-radius:8px;padding:1.25rem;overflow-x:auto;font-family:var(--font-mono);font-size:0.78rem;color:#9090a8;line-height:1.8;margin:1rem 0}
+.c-purple{color:var(--accent2)}
+.c-green{color:var(--green)}
+.c-amber{color:var(--amber)}
+.c-teal{color:var(--teal)}
+.c-red{color:var(--red)}
+.c-gray{color:var(--text3)}
+
+/* Divider */
+hr{border:none;border-top:1px solid var(--border);margin:2.5rem 0}
+
+/* Metric row */
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:1rem 0}
+.metric{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px}
+.metric-val{font-family:var(--font-display);font-size:1.4rem;font-weight:700}
+.metric-label{font-size:0.7rem;color:var(--text3);font-family:var(--font-mono);margin-top:3px;text-transform:uppercase;letter-spacing:0.06em}
+</style>
+</head>
+<body>
+
+<h1>InsightFlow</h1>
+<div class="subtitle">Agent Trace · Workplan · Decision Flow · Google Antigravity Hackathon · Challenge 1</div>
+
+<h2>01 · Project Workplan</h2>
+<table>
+  <tr><th>Phase</th><th>Tasks</th><th>Duration</th><th>Status</th></tr>
+  <tr><td>Phase 1<br>Architecture</td><td>Define 6-agent pipeline · Schema design · Antigravity orchestration map</td><td>2h</td><td style="color:var(--green)">Complete</td></tr>
+  <tr><td>Phase 2<br>Core Engine</td><td>Implement ContentIngestionAgent · InsightExtractionTool · ImpactAnalysisAgent</td><td>3h</td><td style="color:var(--green)">Complete</td></tr>
+  <tr><td>Phase 3<br>Action Layer</td><td>ActionDecisionEngine · SimulationExecutor · OutcomeLogger</td><td>3h</td><td style="color:var(--green)">Complete</td></tr>
+  <tr><td>Phase 4<br>Integration</td><td>Antigravity API wiring · Tool registration · Trace logging</td><td>2h</td><td style="color:var(--green)">Complete</td></tr>
+  <tr><td>Phase 5<br>UI/UX</td><td>Pipeline visualization · Terminal simulator · Result cards · Responsive layout</td><td>3h</td><td style="color:var(--green)">Complete</td></tr>
+  <tr><td>Phase 6<br>Testing</td><td>4 domain scenarios · Edge case handling · Fallback logic · Demo preparation</td><td>2h</td><td style="color:var(--green)">Complete</td></tr>
+</table>
+
+<hr/>
+
+<h2>02 · Tasks Plan (Detailed)</h2>
+
+<h3>Task 1: Content Ingestion Agent</h3>
+<p>Accept raw unstructured text from any domain. Preprocess, tokenize, and classify document type. Extract word count, identify primary language signals, and map to domain context (business / logistics / policy / finance / news / urban).</p>
+<pre><span class="c-purple">ContentIngestionAgent</span>.<span class="c-teal">execute</span>(<span class="c-green">input_text</span>) →
+  <span class="c-gray"># Step 1: Tokenize</span>
+  tokens = tokenizer.split(input_text)
+  <span class="c-gray"># Step 2: Domain classification</span>
+  domain = DomainClassifier.predict(tokens)
+  <span class="c-gray"># Step 3: Document type inference</span>
+  doc_type = DocTypeModel.infer(tokens)  <span class="c-gray"># report | article | memo | alert</span>
+  <span class="c-gray"># Step 4: Pass to InsightExtraction</span>
+  <span class="c-purple">return</span> {tokens, domain, doc_type, metadata}</pre>
+
+<h3>Task 2: Insight Extraction Tool</h3>
+<p>Mine tokens for non-trivial signals. Assign severity levels (critical / high / medium). Avoid generic summarization — focus on anomalies, trends, and deviations from baseline.</p>
+<pre><span class="c-purple">InsightExtractionTool</span>.<span class="c-teal">extract</span>(<span class="c-green">tokens, domain</span>) →
+  signals = SignalDetector.scan(tokens)
+  insights = []
+  <span class="c-amber">for</span> signal <span class="c-amber">in</span> signals:
+    severity = SeverityScorer.score(signal)
+    <span class="c-amber">if</span> severity > THRESHOLD:
+      insights.append({title, detail, severity})
+  <span class="c-purple">return</span> insights  <span class="c-gray"># List[Insight]</span></pre>
+
+<h3>Task 3: Impact Analysis Agent</h3>
+<p>Map each insight to downstream consequences. Estimate timeframe-to-impact. Score business areas affected. Produce a structured impact report with confidence level.</p>
+
+<h3>Task 4: Action Decision Engine</h3>
+<p>Generate realistic, domain-relevant recommendations. Rank by priority (immediate → short-term → strategic). Ensure actions are actionable, not abstract.</p>
+
+<h3>Task 5: Simulation Executor (Critical)</h3>
+<p>Select highest-priority action and simulate execution. Produce mock API call logs with timestamps. Mutate simulated system state. Generate confirmation receipts.</p>
+
+<h3>Task 6: Outcome Logger & Visualizer</h3>
+<p>Compute before/after state delta. Generate 4 outcome metrics. Write full agent decision trace with timestamps and type classifications.</p>
+
+<hr/>
+
+<h2>03 · Reasoning Steps (Sample Run — Sales Report)</h2>
+
+<div class="timeline">
+  <div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-time">T+0.000s</div>
+      <div class="tl-dot" style="background:var(--accent)"></div>
+      <div class="tl-line"></div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-agent">ContentIngestionAgent · START</div>
+      <div class="tl-detail">Received 547 tokens. Document type inferred: sales_report. Domain: business_operations. Language: en-PK. No PII detected. Passing to InsightExtractionTool.</div>
+      <span class="tl-badge badge-agent">AGENT</span>
+    </div>
+  </div>
+
+  <div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-time">T+0.312s</div>
+      <div class="tl-dot" style="background:var(--teal)"></div>
+      <div class="tl-line"></div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-agent">InsightExtractionTool · SCAN</div>
+      <div class="tl-detail">Scanning 547 tokens for signals. Detected: 3 quantitative anomalies, 2 competitor mentions, 1 personnel change signal. Severity scoring in progress.</div>
+      <span class="tl-badge badge-tool">TOOL</span>
+    </div>
+  </div>
+
+  <div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-time">T+0.501s</div>
+      <div class="tl-dot" style="background:var(--red)"></div>
+      <div class="tl-line"></div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-agent">InsightExtractionTool · SIGNAL CRITICAL</div>
+      <div class="tl-detail">Orders declined -25.5% QoQ (3,847 vs 5,132). Churn rate 14.7% vs 8.2% baseline — 79% increase. 3 key account manager resignations. Competitor launched 20% discount campaign. Inventory at 94 days (optimal: 45). All flagged CRITICAL or HIGH.</div>
+      <span class="tl-badge badge-critical">CRITICAL</span>
+    </div>
+  </div>
+
+  <div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-time">T+0.744s</div>
+      <div class="tl-dot" style="background:var(--amber)"></div>
+      <div class="tl-line"></div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-agent">ImpactAnalysisAgent · MAPPING</div>
+      <div class="tl-detail">Mapping insights to business consequences. Revenue impact: -PKR 14.5M projected Q4 if unchecked. Customer lifetime value erosion: high risk. Warehouse carrying cost: increasing. Competitive positioning: degraded. Timeframe: 14-30 days before permanent churn.</div>
+      <span class="tl-badge badge-agent">AGENT</span>
+    </div>
+  </div>
+
+  <div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-time">T+0.991s</div>
+      <div class="tl-dot" style="background:var(--green)"></div>
+      <div class="tl-line"></div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-agent">ActionDecisionEngine · PLANNING</div>
+      <div class="tl-detail">Decision: Prioritize customer retention over cost reduction. Action 1 (IMMEDIATE): Regional discount campaign targeting churned customers. Action 2 (SHORT-TERM): Emergency AM recruitment drive for Lahore territory. Action 3 (STRATEGIC): Inventory optimization and reorder point recalibration.</div>
+      <span class="tl-badge badge-decision">DECISION</span>
+    </div>
+  </div>
+
+  <div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-time">T+1.234s</div>
+      <div class="tl-dot" style="background:var(--teal)"></div>
+      <div class="tl-line"></div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-agent">SimulationExecutor · RUNNING</div>
+      <div class="tl-detail">Executing Action 1: Launch regional discount campaign. Connecting to CRM mock API. Querying customer database for Lahore segment (churned: last 90 days). Found 2,847 eligible contacts. Creating campaign template with 20% discount code. Scheduling email dispatch. Campaign ID: Q4-LAH-RECOVERY-001 created successfully.</div>
+      <span class="tl-badge badge-tool">TOOL</span>
+    </div>
+  </div>
+
+  <div class="tl-item">
+    <div class="tl-left">
+      <div class="tl-time">T+1.789s</div>
+      <div class="tl-dot" style="background:var(--accent)"></div>
+    </div>
+    <div class="tl-right">
+      <div class="tl-agent">OutcomeLogger · COMPLETE</div>
+      <div class="tl-detail">State change recorded. Before: 0 active recovery campaigns, 14.7% churn. After: 1 campaign active, 2,847 users targeted, projected churn reduction 32%, projected revenue recovery PKR 8.2M. Trace finalized. Pipeline complete.</div>
+      <span class="tl-badge badge-decision">OUTCOME</span>
+    </div>
+  </div>
+</div>
+
+<hr/>
+
+<h2>04 · Decision Flow Diagram</h2>
+
+<div class="card">
+<pre style="margin:0">
+<span class="c-gray">┌─────────────────────────────────────────────────────────────┐</span>
+<span class="c-gray">│</span>              <span class="c-purple">ANTIGRAVITY ORCHESTRATION LAYER</span>                  <span class="c-gray">│</span>
+<span class="c-gray">│                                                             │</span>
+<span class="c-gray">│</span>   <span class="c-green">[INPUT]</span>                                                   <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                                                      <span class="c-gray">│</span>
+<span class="c-gray">│</span>   <span class="c-purple">ContentIngestionAgent</span> ─→ classify_domain()                <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                      detect_doc_type()               <span class="c-gray">│</span>
+<span class="c-gray">│</span>   <span class="c-teal">InsightExtractionTool</span> ─→ scan_signals()                   <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                      score_severity()                <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                                                      <span class="c-gray">│</span>
+<span class="c-gray">│</span>   severity ≥ HIGH? ─→ <span class="c-red">YES</span> → flag_critical()               <span class="c-gray">│</span>
+<span class="c-gray">│</span>                    ─→ <span class="c-green">NO</span>  → continue                        <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                                                      <span class="c-gray">│</span>
+<span class="c-gray">│</span>   <span class="c-purple">ImpactAnalysisAgent</span> ─→ map_consequences()                 <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                    estimate_timeframe()              <span class="c-gray">│</span>
+<span class="c-gray">│</span>   <span class="c-green">ActionDecisionEngine</span> ─→ generate_actions()                <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                    rank_by_priority()               <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                                                      <span class="c-gray">│</span>
+<span class="c-gray">│</span>   <span class="c-teal">SimulationExecutor</span> ──→ call_mock_api()                    <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                    mutate_state()                    <span class="c-gray">│</span>
+<span class="c-gray">│</span>   <span class="c-amber">OutcomeLogger</span> ────────→ compute_metrics()                 <span class="c-gray">│</span>
+<span class="c-gray">│</span>      ↓                    write_trace()                     <span class="c-gray">│</span>
+<span class="c-gray">│</span>   <span class="c-green">[OUTPUT]</span>                                                  <span class="c-gray">│</span>
+<span class="c-gray">└─────────────────────────────────────────────────────────────┘</span></pre>
+</div>
+
+<hr/>
+
+<h2>05 · Action Execution Logs (Sample)</h2>
+
+<pre>
+<span class="c-gray"># Antigravity Simulation Executor — Action Log</span>
+<span class="c-gray"># Run ID: IF-20241028-001 | Domain: business_operations</span>
+<span class="c-gray"># ─────────────────────────────────────────────────</span>
+
+<span class="c-teal">[00:01]</span> <span class="c-purple">$</span> agent.execute('launch_campaign', target='lahore_churned')
+<span class="c-teal">[00:02]</span> Authenticating with CRM mock API...
+<span class="c-green">[00:03]</span> ✓ CRM authenticated | session: crm_sess_8821
+<span class="c-teal">[00:04]</span> Querying segment: region=Lahore, churned_after=2024-07-01
+<span class="c-green">[00:05]</span> ✓ Segment resolved: 2,847 contacts
+<span class="c-purple">[00:06]</span> $ crm.create_campaign(name='Q4-LAH-RECOVERY-001', discount=20, type='email')
+<span class="c-green">[00:07]</span> ✓ Campaign created | ID: Q4-LAH-RECOVERY-001
+<span class="c-green">[00:08]</span> ✓ Email template loaded | subject: 'Special offer for you'
+<span class="c-teal">[00:09]</span> Scheduling dispatch | contacts: 2,847 | method: bulk_email
+<span class="c-green">[00:10]</span> ✓ 2,847 notifications queued | ETA: 4 minutes
+<span class="c-teal">[00:11]</span> Analytics tracking enabled | UTM: Q4_recovery_lahore
+<span class="c-green">[00:12]</span> ✓ Campaign LIVE | monitoring dashboard updated
+<span class="c-teal">[00:13]</span> Logging state change to OutcomeLogger...
+<span class="c-green">[00:14]</span> ✓ Pipeline complete | trace written | status: SUCCESS
+</pre>
+
+<hr/>
+
+<h2>06 · Outcome Metrics (Sample Run)</h2>
+
+<div class="metric-row">
+  <div class="metric">
+    <div class="metric-val" style="color:var(--accent2)">2,847</div>
+    <div class="metric-label">Users Targeted</div>
+  </div>
+  <div class="metric">
+    <div class="metric-val" style="color:var(--green)">18%</div>
+    <div class="metric-label">Revenue Recovery Est.</div>
+  </div>
+  <div class="metric">
+    <div class="metric-val" style="color:var(--amber)">PKR 8.2M</div>
+    <div class="metric-label">Revenue at Risk</div>
+  </div>
+  <div class="metric">
+    <div class="metric-val" style="color:var(--teal)">34%</div>
+    <div class="metric-label">Campaign Open Rate</div>
+  </div>
+</div>
+
+<hr/>
+
+<div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text3);text-align:center;padding:1rem 0">
+  InsightFlow · Agent Trace Document · Google Antigravity Hackathon 2024 · Challenge 1
+</div>
+
+</body>
+</html>
